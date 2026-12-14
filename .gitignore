@@ -33,4 +33,10 @@ checkpoints/
 .course-publish/
 browser_data/
 .uv-cache*/
+/output/research-workflow/
 
+
+/tmp/
+/资料/
+/output/
+*.lnk

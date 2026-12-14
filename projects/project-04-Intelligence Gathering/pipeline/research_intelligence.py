@@ -18,7 +18,7 @@ from typing import Any
 from uuid import uuid4
 
 from pipeline.topic_taxonomy import canonical_topic, topic_catalog
-from pipeline.content_identity import content_fingerprint
+from pipeline.content_identity import stored_fingerprint
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
@@ -194,7 +194,7 @@ def ingest_analysis(source_file: str, analysis_file: str, items: list[dict[str, 
             title = str(item.get("title") or "").strip()[:500]
             text = str(item.get("text") or "").strip()[:4000]
             url = str(item.get("source_url") or "").strip()[:1000]
-            fingerprint = content_fingerprint({"title": title, "text": text, "source_url": url})
+            fingerprint = stored_fingerprint(item)
             document_id = _id("doc", fingerprint)
             is_new = conn.execute("SELECT 1 FROM documents WHERE fingerprint=?", (fingerprint,)).fetchone() is None
             normalized_item = {**item, "source_file": source_file}

@@ -21,6 +21,8 @@ dependencies = [
     "pandas==2.2.3",
     "parsel==1.9.1",
     "pillow>=12.2.0",
+    "python-docx>=1.1,<2",
+    "reportlab>=4.2,<5",
     "playwright>=1.61.0",
     "pydantic>=2.13.4",
     "pyexecjs==1.5.1",

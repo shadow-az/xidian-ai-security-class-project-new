@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>研序 · Research Studio</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/studio.css">
+  <link rel="stylesheet" href="/assets/analysis.css">
+  <link rel="stylesheet" href="/assets/editor.css">
+  <link rel="stylesheet" href="/assets/lab.css">
+  <link rel="stylesheet" href="/assets/academic.css">
+  <link rel="icon" href="data:,">
+  <script src="/assets/app.js" defer></script>
+  <script src="/assets/studio.js" defer></script>
+  <script src="/assets/analysis.js" defer></script>
+  <script src="/assets/editor.js" defer></script>
+  <script src="/assets/lab.js" defer></script>
+  <script src="/assets/cpu.js" defer></script>
+  <script src="/assets/academic.js" defer></script>
+  <script src="/assets/preparation.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home"><span class="logo"><i></i><i></i><i></i></span>研序 <small>Research Studio</small></a>
+      <nav id="navigation" aria-label="主导航"></nav>
+      <button id="open-projects" class="plain" type="button">项目能力指南</button>
+      <div class="service"><span id="service-dot" class="dot"></span><span id="service-status">检查模型配置…</span></div>
+    </aside>
+    <main class="workspace">
+      <header class="topbar">
+        <button class="plain" id="menu" aria-label="切换导航"></button>
+        <span id="crumb">工作台</span>
+        <button id="find" class="plain">搜索项目、文献或功能<kbd>Ctrl K</kbd></button>
+        <button id="model" class="plain" title="切换写作模型"><span id="writer-name">Qwen3.7 Flash</span></button>
+      </header>
+      <div class="workspace-body">
+        <header class="page-title">
+          <div><h1 id="heading">工作台</h1><p id="subtitle"></p></div>
+          <nav id="wizard" aria-label="准备步骤" hidden>
+            <a href="#prepare"><span>1</span>研究问题</a>
+            <a href="#import"><span>2</span>采集资料</a>
+            <a href="#check"><span>3</span>筛选与运行</a>
+          </nav>
+          <button class="button primary" id="new-run" type="button">新建研究</button>
+        </header>
+        <section id="dashboard">
+          <div id="shortcuts"></div>
+          <section class="panel spotlight">
+            <canvas id="waves" aria-hidden="true"></canvas>
+            <div id="current"></div>
+            <div id="track"></div>
+          </section>
+        </section>
+        <div id="overview">
+          <section class="panel">
+            <div class="panel-header"><h2 id="list-title">最近项目</h2><a href="#runs" id="all-runs">查看全部 →</a></div>
+            <input id="filter-runs" type="search" placeholder="搜索论文标题、项目编号、版本或定稿" hidden>
+            <div id="history"></div>
+          </section>
+          <section class="panel" id="todo"><h2>研究待办</h2><div id="tasks"></div></section>
+        </div>
+        <section class="panel" id="library" hidden>
+          <div class="panel-header"><input id="filter-files" type="search" placeholder="查找本地文件"><a class="button secondary" href="#import">选择资料并导入</a></div>
+          <div id="files"></div>
+        </section>
+        <nav class="tool-row editor-tabs" id="lab-tabs" hidden>
+          <a href="#experiment">对照实验与补测</a>
+          <a href="#cpu">01 · Docker CPU 实验</a>
+          <a href="#tree">02 · 实验树与消融</a>
+        </nav>
+        <section id="cpu" hidden></section>
+        <section id="lab" hidden></section>
+        <div id="reader" hidden></div>
+        <section id="editor" hidden></section>
+        <section id="analysis" hidden>
+          <div class="tool-row" id="analysis-bar">
+            <nav><a href="#graph">知识图谱</a><a href="#compare">文献对比</a></nav>
+            <select id="reports" aria-label="切换分析报告" hidden></select>
+            <button id="export-analysis" class="button secondary" hidden>导出</button>
+            <button id="configure" class="button primary" aria-controls="selection" aria-expanded="false">选择文献</button>
+          </div>
+          <section id="selection" class="panel" hidden>
+            <div class="tool-row">
+              <h2>选择要分析的文献</h2>
+              <span id="pick-count"></span>
+              <button class="plain" id="clear-papers">清空选择</button>
+            </div>
+            <p class="panel-subtitle">一次分析同时生成知识图谱和文献对比。点击「开始分析」将把所选文献的检索片段发给百炼。</p>
+            <div id="paper-options"></div>
+            <div class="tool-row">
+              <input id="specific" maxlength="300" placeholder="选填对比问题，例如「各篇论文如何识别职责偏移？」" aria-label="自定义对比问题">
+              <button class="button primary" id="analyze">开始分析</button>
+            </div>
+          </section>
+          <p role="status" id="analysis-status"></p>
+          <div id="analysis-body" hidden>
+            <div class="tool-row report-line">
+              <strong id="analysis-guide"></strong>
+              <span id="report-label"></span>
+            </div>
+            <p id="analysis-focus"></p>
+            <select id="dimension" aria-label="筛选维度" hidden></select>
+            <div id="analysis-view"></div>
+            <div class="tool-row adoption">
+              <span id="analysis-feedback" role="status"></span>
+              <button id="clear-claims" class="plain" hidden>清空已选</button>
+              <button id="take-analysis" class="button primary" disabled>采纳为写作依据</button>
+              <button id="open-analysis" class="button secondary" hidden>打开写作项目 →</button>
+              <button id="write-analysis" class="button primary" hidden>用百炼生成方案和论文</button>
+            </div>
+          </div>
+        </section>
+        <div id="notice" class="panel" hidden></div>
+        <div id="preferences" class="panel" hidden></div>
+        <section class="preparation-panel" id="preparation" aria-labelledby="heading">
+          <form id="run-form" novalidate>
+            <div class="prep-grid">
+              <section class="prep-section" id="research-fields" aria-labelledby="question-title">
+                <div class="panel-header">
+                  <h2 id="question-title">研究内容</h2>
+                  <button class="plain" id="fill-example" type="button">填入「语义职责偏移」示例</button>
+                </div>
+                <label for="topic">研究主题 <span class="required-note">必填</span></label>
+                <input id="topic" name="topic" placeholder="例如，多智能体协作中的语义职责偏移" required maxlength="160" autocomplete="off">
+                <label for="focus">研究重点 <span class="muted">选填</span></label>
+                <textarea id="focus" name="focus" maxlength="800" rows="3" placeholder="描述研究对象、任务范围或待验证的假设。例如，资料核对与文稿合并时，交接条件如何影响职责的延续？"></textarea>
+                <div class="prep-options">
+                  <details class="prep-queries" id="query-settings">
+                    <summary><span>自定义检索问题</span><small id="query-hint">默认使用主题和研究重点</small></summary>
+                    <label for="queries">每行一个问题，最多 4 个</label>
+                    <textarea id="queries" name="queries" maxlength="3203" rows="4" placeholder="希望从资料中找到哪些问题的答案？"></textarea>
+                  </details>
+                  <details class="prep-queries" id="study-settings">
+                    <summary><span>实验准备</span><small id="study-hint">可补充对照条件和评价指标</small></summary>
+                    <label for="study-plan">拟验证的条件和指标</label>
+                    <textarea id="study-plan" name="study-plan" maxlength="600" rows="4" placeholder="写下样本范围、对照条件、主要指标和待验证的部分。"></textarea>
+                  </details>
+                </div>
+              </section>
+              <section class="prep-section" id="collection-fields" aria-labelledby="import-title">
+                <h2 id="import-title">选择资料来源</h2>
+                <fieldset class="source-methods">
+                  <legend class="sr-only">资料来源</legend>
+                  <label class="source-card"><input type="radio" name="input-kind" value="arxiv"><span><strong>检索 arXiv</strong><small>在线搜索论文</small></span></label>
+                  <label id="library-option" class="source-card" hidden><input type="radio" name="input-kind" value="library"><span><strong>资料文件夹</strong><small>PDF、PPTX、Markdown</small></span></label>
+                  <label class="source-card"><input type="radio" name="input-kind" value="upload" checked><span><strong>上传 JSONL</strong><small>UTF-8，最大 5 MB</small></span></label>
+                  <label id="example-option" class="source-card" hidden><input type="radio" name="input-kind" value="example"><span><strong>课程论文示例</strong><small>6 篇公开论文摘要</small></span></label>
+                </fieldset>
+                <label id="upload-controls" for="source" class="sr-only">选择 JSONL 文件</label>
+                <input id="source" name="source" type="file" accept=".jsonl,application/jsonl,application/x-ndjson">
+                <div id="library-controls" hidden>
+                  <div id="material-list" class="material-list" role="group" aria-label="资料文件夹中的文件"></div>
+                  <div class="range-controls">
+                    <label for="range-first">起始<input id="range-first" type="number" min="1" max="2000" value="1"></label>
+                    <label for="range-last">结束<input id="range-last" type="number" min="1" max="2000" value="3"></label>
+                  </div>
+                  <p class="form-note">范围按 PDF 页、PPTX 张、Markdown 每 30 行计。每批最多 12 个文件，每份最多 12 个单位。</p>
+                </div>
+                <div id="arxiv-controls" hidden>
+                  <label for="arxiv-description">检索主题或描述</label>
+                  <textarea id="arxiv-description" rows="2" maxlength="300" placeholder="输入研究方向或描述，例如，多智能体交接中的语义职责偏移"></textarea>
+                  <label for="arxiv-terms">英文检索词 <span class="muted">选填，用逗号分隔</span></label>
+                  <textarea id="arxiv-terms" rows="1" maxlength="300" placeholder="例如 constraint drift, agent handoff"></textarea>
+                  <div class="prep-actions search-actions"><span class="form-note">可预览论文摘要，或提取指定 PDF 页作为证据。</span><button class="button primary" type="button" id="search-arxiv">搜索论文</button></div>
+                  <p class="form-note" id="arxiv-search-summary" aria-live="polite"></p>
+                  <div id="arxiv-results-panel" hidden>
+                    <div class="range-controls">
+                      <label for="arxiv-first">PDF 起始页<input id="arxiv-first" type="number" value="1"></label>
+                      <label for="arxiv-last">结束页<input id="arxiv-last" type="number" value="2"></label>
+                    </div>
+                    <div id="arxiv-results" class="arxiv-results"></div>
+                    <div class="prep-actions"><button class="button secondary" type="button" id="add-arxiv" disabled>将已选摘要加入候选</button></div>
+                  </div>
+                  <p id="arxiv-message" class="message" role="status" hidden></p>
+                </div>
+                <div class="prep-actions" id="inspect-actions"><span class="form-note">在本机预检。扫描页、图片及图表中的文字需另行转录。</span><button class="button primary" id="inspect-input" type="button">预检并加入候选</button></div>
+                <p id="inspection-message" class="message" role="status" hidden></p>
+              </section>
+            </div>
+            <section class="prep-section evidence-tray" id="candidate-panel" aria-labelledby="candidate-title">
+              <div class="panel-header">
+                <div><h3 id="candidate-title">候选证据</h3><p class="panel-subtitle" id="candidate-summary" aria-live="polite">预检后可以逐条核对内容、出处和是否纳入。</p></div>
+                <button class="button secondary" type="button" id="download-evidence" disabled>导出已选 JSONL</button>
+              </div>
+              <div id="inspection-report" hidden></div>
+              <div id="candidate-controls" class="candidate-controls" hidden>
+                <label for="evidence-filter">材料类型 <select id="evidence-filter"><option value="">全部</option></select></label>
+                <button class="button secondary" type="button" id="select-visible">勾选本页</button>
+                <button class="button secondary" type="button" id="deselect-visible">取消本页</button>
+                <button class="button secondary" type="button" id="remove-unselected">移除未选</button>
+              </div>
+              <div id="candidate-list"></div>
+              <div id="candidate-pages" class="source-pagination" hidden>
+                <button class="button secondary" id="candidate-prev" type="button">上一页</button>
+                <span id="candidate-range" class="muted"></span>
+                <button class="button secondary" id="candidate-next" type="button">下一页</button>
+              </div>
+            </section>
+            <section class="prep-section launch-section" aria-labelledby="launch-title">
+              <div class="panel-header"><h3 id="launch-title">运行前检查</h3><span id="ready-count" class="badge" role="status"></span><button class="button secondary" id="export-brief" type="button">导出研究准备单</button></div>
+              <ul class="ready-list" id="ready-list" aria-label="准备情况"></ul>
+              <p class="form-note" id="query-summary"></p>
+              <div class="form-actions">
+                <button class="button secondary" type="submit" value="prepare">仅整理资料</button>
+                <button class="button secondary" type="submit" value="tutor">检索证据</button>
+                <button class="button secondary" type="submit" value="draft">生成研究方案</button>
+                <button class="button primary" type="submit" value="paper">生成英文学术论文 <span aria-hidden="true">↗</span></button>
+              </div>
+              <p class="form-note">检索会将已选摘录发给百炼嵌入接口，写作会将命中的证据交给 <span id="writer-id">qwen3.7-flash</span>。未完成的实验标为待验证。</p>
+              <p id="form-message" class="message" role="status" hidden></p>
+            </section>
+            <div class="prep-actions" id="next-actions">
+              <div id="collection-status" hidden><strong id="selection-count"></strong><span id="import-status" role="status"></span></div>
+              <a id="next" class="button primary"></a>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel steps-panel" id="run-panel" aria-label="运行进度">
+          <div class="panel-header flow-header">
+            <div><h2>工作流进度</h2><p id="run-title" class="panel-subtitle">选择一项运行查看进度</p></div>
+            <div class="flow-summary"><span id="stage-count" class="stage-count">0 / 4 已完成</span><span class="badge" id="run-status">待运行</span></div>
+          </div>
+          <ol class="steps" id="steps"></ol>
+          <div id="step-detail" class="step-detail"></div>
+          <p id="run-message" class="message" role="status" hidden></p>
+        </section>
+
+        <div class="grid">
+          <div class="workflow-column">
+            <section id="qa-panel" class="panel" hidden>
+              <div class="qa-heading">
+                <label for="qa-question">向研究资料提问</label>
+                <span id="qa-scope"></span>
+              </div>
+              <textarea id="qa-question" rows="3" maxlength="800" placeholder="例如，交接单仍提到原约束时，如何判断约束被弱化？"></textarea>
+              <div class="qa-actions">
+                <div id="qa-prompts" role="group" aria-label="填入问题示例">
+                  <span>试着问</span>
+                  <button type="button" data-prompt="这些资料如何定义「{topic}」？请引用原文并标明出处。">概念定义</button>
+                  <button type="button" data-prompt="围绕「{topic}」，不同论文的主要观点有哪些共性和分歧？请分别列出依据。">观点对比</button>
+                  <button type="button" data-prompt="关于「{topic}」，哪些结论已有实验支持，哪些仍待验证？请标出证据来源。">实验依据</button>
+                </div>
+                <button id="qa-ask" type="button" class="button primary">提问并引用原文</button>
+              </div>
+              <p id="qa-feedback" role="status"></p>
+            </section>
+          </div>
+
+          <aside class="artifacts-column">
+            <section class="panel evidence-overview" aria-label="证据概览">
+              <div class="panel-header"><h2>证据覆盖</h2><span id="coverage-rate" class="badge">待检索</span></div>
+              <div class="metrics">
+                <div><span>已整理资料</span><strong id="evidence-count">—</strong></div>
+                <div><span>检索命中</span><strong id="retrieval-count">—</strong></div>
+              </div>
+              <progress id="coverage" class="coverage-bar" aria-label="命中资料比例" max="1" value="0"></progress>
+              <p id="coverage-note" class="panel-subtitle">完成检索后显示命中范围。</p>
+            </section>
+            <section class="panel artifacts-panel" aria-label="证据与产物">
+              <div class="asset-tools">
+                <div class="panel-header"><h2>证据与产物</h2><span id="artifact-count" class="badge">0 项</span></div>
+                <div class="tabs" role="group" aria-label="查看内容">
+                  <button id="tab-answers" type="button" aria-pressed="false" aria-controls="qa-answers" hidden>问答记录<span></span></button>
+                  <button id="tab-basis" type="button" aria-pressed="false" aria-controls="qa-basis" hidden>已采纳依据<span></span></button>
+                  <button id="tab-sources" type="button" aria-pressed="false" aria-controls="sources-view">证据来源<span></span></button>
+                  <button id="tab-artifacts" type="button" aria-pressed="true" aria-controls="artifacts">运行产物<span></span></button>
+                </div>
+                <label id="query-filter-label" hidden>检索范围 <select id="query-filter"></select></label>
+              </div>
+              <div id="qa-answers" hidden>
+                <div id="qa-history"></div>
+                <p id="qa-empty">还没有问答记录。选择上方的示例或输入问题，百炼会根据检索资料回答并标明出处。</p>
+                <div id="qa-selection" hidden>
+                  <span id="qa-selection-count" role="status"></span>
+                  <button id="qa-adopt" type="button" class="button primary" disabled>采纳为写作依据</button>
+                  <button id="qa-open" type="button" class="button secondary" hidden>打开写作项目 →</button>
+                </div>
+              </div>
+              <div id="qa-basis" hidden>
+                <div class="qa-basis-heading"><span>本项目已交给 01 的写作依据</span><a href="#basis">打开写作依据库 →</a></div>
+                <ol></ol>
+              </div>
+              <div id="artifacts" class="artifacts"><p class="empty">阶段完成后，产物会出现在这里。</p></div>
+              <div id="sources-view" hidden>
+                <p id="query-filter-note" class="panel-subtitle"></p>
+                <div id="sources" class="sources"><p class="empty">完成资料整理后显示证据来源。</p></div>
+                <div class="source-pagination" id="source-pagination" hidden>
+                  <button type="button" class="button secondary" id="sources-prev">上一页</button>
+                  <span id="source-range" class="muted"></span>
+                  <button type="button" class="button secondary" id="sources-next">下一页</button>
+                </div>
+              </div>
+            </section>
+          </aside>
+          <section class="panel experiment-panel" id="experiment-panel" hidden>
+              <div class="panel-header">
+                <div><h2>小规模对照实验</h2><p class="panel-subtitle">受控模拟 · 各条件合规完成数</p></div>
+                <span class="badge" id="experiment-count"></span>
+              </div>
+              <div id="experiment-bars" class="experiment-bars"></div>
+              <a class="record-link" id="experiment-link" hidden>查看实验记录 <span aria-hidden="true">↗</span></a>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="finder"><div class="preview-header"><input type="search" id="search" placeholder="搜索项目、文献或功能"><button class="button secondary" id="dismiss">关闭</button></div><div id="results"></div></dialog>
+  <dialog id="preview" aria-labelledby="preview-title">
+    <div class="preview-header"><h2 id="preview-title">预览</h2><button class="button secondary" id="close-preview" type="button">关闭</button></div>
+    <div id="preview-body" class="preview-body"></div>
+  </dialog>
+  <dialog id="projects" aria-labelledby="projects-title">
+    <div class="preview-header"><h2 id="projects-title">项目能力</h2><button class="button secondary" id="close-projects" type="button">关闭</button></div>
+    <div class="preview-body">
+      <div class="tabs project-tabs" id="project-tabs" role="group" aria-label="选择项目"></div>
+      <div id="project-body"></div>
+    </div>
+  </dialog>
+</body>
+</html>

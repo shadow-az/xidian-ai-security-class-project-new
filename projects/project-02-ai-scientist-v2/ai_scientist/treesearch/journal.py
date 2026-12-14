@@ -10,6 +10,7 @@ import json
 from dataclasses_json import DataClassJsonMixin
 from .interpreter import ExecutionResult
 from .utils.metric import MetricValue, WorstMetricValue
+from .cpu_search import best_by_validation
 from .utils.response import trim_long_string
 from .backend import FunctionSpec, query
 
@@ -427,7 +428,7 @@ class Journal:
             nodes = self.nodes
 
         if use_val_metric_only:
-            return max(nodes, key=lambda n: n.metric)
+            return best_by_validation(nodes)
 
         if len(nodes) == 1:
             return nodes[0]

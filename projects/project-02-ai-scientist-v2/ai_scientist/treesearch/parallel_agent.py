@@ -9,6 +9,7 @@ import humanize
 from .backend import FunctionSpec, compile_prompt_to_md, query
 from .interpreter import ExecutionResult
 from .journal import Journal, Node
+from .cpu_search import AblationIdea
 from .utils import data_preview
 from .utils.config import Config
 from .utils.metric import MetricValue, WorstMetricValue
@@ -233,14 +234,6 @@ class AblationConfig:
         self.last_error = None
         self.completed = False
         self.current_node = None
-
-
-class AblationIdea:
-    """Ablation idea"""
-
-    def __init__(self, name: str, description: str):
-        self.name = name
-        self.description = description
 
 
 class HyperparamTuningIdea:

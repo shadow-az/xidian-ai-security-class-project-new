@@ -1,7 +1,7 @@
 import os
 import os.path as osp
 import subprocess
-from research_agent.constant import BASE_IMAGES, AI_USER, GITHUB_AI_TOKEN, GPUS, PLATFORM
+import threading
 import time
 import socket
 import json
@@ -39,6 +39,7 @@ class DockerEnv:
         self.communication_port = config.communication_port
         
     def init_container(self):
+        from research_agent.constant import BASE_IMAGES, AI_USER, GITHUB_AI_TOKEN, GPUS, PLATFORM
         container_check_command = ["docker", "ps", "-a", "--filter", f"name={self.container_name}", "--format", "{{.Names}}"]
         existing_container = subprocess.run(container_check_command, capture_output=True, text=True)
         os.makedirs(self.local_workplace, exist_ok=True)
@@ -101,6 +102,66 @@ class DockerEnv:
             raise Exception(f"Failed to start container: {result.stderr}")
         if self.wait_for_container_ready(timeout=60):
             print(f"Container '{self.container_name}' has been created and started.")
+    def run_cpu(self, image_id, code, samples, timeout, cancelled):
+        """One-shot CPU mode. No TCP server, bind mounts, host credentials or shell."""
+        name = self.container_name
+        command = [
+            "docker", "run", "--rm", "--pull=never", "--name", name, "-i",
+            "--network=none", "--read-only", "--cap-drop=ALL",
+            "--security-opt=no-new-privileges", "--user=65534:65534",
+            "--cpus=2", "--memory=1g", "--memory-swap=1g", "--pids-limit=64",
+            "--log-driver=none", "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m",
+            "-w", "/tmp", "-e", "CUDA_VISIBLE_DEVICES=", "-e", "NVIDIA_VISIBLE_DEVICES=void",
+            "-e", "OMP_NUM_THREADS=2", "-e", "OPENBLAS_NUM_THREADS=2",
+            "-e", "MKL_NUM_THREADS=2", "-e", "HOME=/tmp",
+            "--entrypoint=python", image_id, "-I", "-B", "-u", "-c",
+            "import json,sys; d=json.load(sys.stdin); "
+            "exec(compile(d['code'],'experiment.py','exec'),{'__name__':'__main__','samples':d['samples']})"
+        ]
+        if cancelled.is_set():
+            raise InterruptedError()
+        proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        errors, output = bytearray(), bytearray()
+        overflow = threading.Event()
+
+        def drain(stream, target):
+            with stream:
+                while chunk := stream.read1(8192):
+                    target.extend(chunk[:65537-len(target)])
+                    if len(target)>65536:
+                        overflow.set()
+
+        def feed():
+            try:
+                with proc.stdin:
+                    proc.stdin.write(json.dumps(dict(code=code,samples=samples)).encode())
+            except OSError:
+                pass
+
+        threads = [threading.Thread(target=drain,args=(proc.stdout,output)),
+                   threading.Thread(target=drain,args=(proc.stderr,errors)),threading.Thread(target=feed)]
+        for thread in threads:
+            thread.start()
+        deadline = time.monotonic()+timeout
+        try:
+            while proc.poll() is None:
+                if cancelled.is_set():
+                    raise InterruptedError()
+                if overflow.is_set() or time.monotonic() >= deadline:
+                    raise ValueError("输出超过 64 KiB" if overflow.is_set() else "容器执行超时")
+                time.sleep(.1)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+                subprocess.run(["docker","rm","-f",name],capture_output=True,timeout=12)
+            for thread in threads:
+                thread.join(timeout=2)
+        if overflow.is_set():
+            raise ValueError("输出超过 64 KiB")
+        return proc.returncode, output.decode("utf8","replace"), errors.decode("utf8","replace")
+
     def wait_for_container_ready(self, timeout=30):
         """using subprocess to check if the container is running"""
         start_time = time.time()

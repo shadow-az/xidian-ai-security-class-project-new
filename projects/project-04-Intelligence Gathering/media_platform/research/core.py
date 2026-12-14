@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import html
-import re
 from typing import Any, Dict, Optional
 
 import httpx
@@ -13,6 +11,7 @@ from base.base_crawler import AbstractCrawler
 from tools.async_file_writer import AsyncFileWriter
 from tools import utils
 from var import crawler_type_var, source_keyword_var
+from .arxiv import collect_arxiv
 
 
 # Public research platforms are predominantly English.  The UI can remain
@@ -126,36 +125,12 @@ class ArxivCrawler(_ResearchCrawler):
     async def search(self) -> None:
         keywords = [item.strip() for item in config.KEYWORDS.split(",") if item.strip()]
         limit = max(1, min(config.CRAWLER_MAX_NOTES_COUNT, 100))
-        async with httpx.AsyncClient(timeout=40, headers={"User-Agent": "MediaCrawler/1.0 research search"}) as client:
-            seen_papers: set[str] = set()
-            for original_keyword, query in expanded_research_queries(keywords):
-                source_keyword_var.set(query)
-                response = await client.get("https://export.arxiv.org/api/query", params={"search_query": f"all:{query}", "start": 0, "max_results": limit, "sortBy": "relevance", "sortOrder": "descending"})
-                response.raise_for_status()
-                entries = re.findall(r"<entry>(.*?)</entry>", response.text, flags=re.DOTALL)
-                for entry in entries[:limit]:
-                    title = self._tag(entry, "title")
-                    abstract = " ".join(self._tag(entry, "summary").split())
-                    authors = re.findall(r"<author>.*?<name>(.*?)</name>.*?</author>", entry, flags=re.DOTALL)
-                    link = self._link(entry)
-                    if not link or link in seen_papers:
-                        continue
-                    seen_papers.add(link)
-                    await self._write({
-                        "platform": "arxiv", "title": title, "content": abstract, "abstract": abstract,
-                        "author": ", ".join(html.unescape(name.strip()) for name in authors), "url": link,
-                        "categories": re.findall(r"<category term=\"([^\"]+)\"", entry),
-                        "published_at": self._tag(entry, "published"), "updated_at": self._tag(entry, "updated"),
-                        "original_keyword": original_keyword, "actual_query": query,
-                    })
-                await asyncio.sleep(config.CRAWLER_MAX_SLEEP_SEC)
-
-    @staticmethod
-    def _tag(entry: str, tag: str) -> str:
-        match = re.search(rf"<{tag}>(.*?)</{tag}>", entry, flags=re.DOTALL)
-        return html.unescape(re.sub(r"\s+", " ", match.group(1)).strip()) if match else ""
-
-    @staticmethod
-    def _link(entry: str) -> str:
-        match = re.search(r'<id>(.*?)</id>', entry, flags=re.DOTALL)
-        return html.unescape(match.group(1).strip()) if match else ""
+        seen_papers: set[str] = set()
+        for original_keyword, query in expanded_research_queries(keywords):
+            source_keyword_var.set(query)
+            for item in await collect_arxiv(f"all:{query}", limit):
+                if item["arxiv_id"] in seen_papers:
+                    continue
+                seen_papers.add(item["arxiv_id"])
+                await self._write({**item, "original_keyword": original_keyword, "actual_query": query})
+            await asyncio.sleep(config.CRAWLER_MAX_SLEEP_SEC)
